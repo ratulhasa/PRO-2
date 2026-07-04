@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Real-time Screen Capture & Screenshot</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+        }
+        h1 {
+            color: #007aff;
+            font-size: 24px;
+        }
+        p {
+            color: #aaa;
+            font-size: 14px;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .btn {
+            background-color: #007aff;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            margin-bottom: 15px;
+            transition: 0.2s;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        .btn-capture {
+            background-color: #4cd964;
+        }
+        .btn-capture:hover {
+            background-color: #38b050;
+        }
+        /* ভিডিও এবং ইমেজ প্রিভিউ এরিয়া */
+        video, canvas, img {
+            width: 100%;
+            max-height: 400px;
+            border-radius: 5px;
+            margin-top: 10px;
+            background: #000;
+            display: none; /* শুরুতে লুকানো থাকবে */
+        }
+        .preview-label {
+            margin-top: 15px;
+            font-weight: bold;
+            color: #ff9500;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>রিয়েল-টাইম স্ক্রিনশট প্যানেল</h1>
+        <p>নিচের বাটনগুলো ব্যবহার করে আপনার ফোনের স্ক্রিন লাইভ দেখুন এবং স্ক্রিনশট নিন।</p>
+        
+        <button class="btn" id="start-stream">১. স্ক্রিন লাইভ করুন (Start Screen)</button>
+        
+        <video id="screen-video" autoplay playsinline muted></video>
+        
+        <button class="btn btn-capture" id="take-screenshot" style="display: none;">২. স্ক্রিনশট নিন (Take Screenshot)</button>
+        
+        <div class="preview-label" id="preview-title">আপনার নেওয়া স্ক্রিনশট:</div>
+        <img id="screenshot-image" alt="Screenshot Preview">
+        
+        <canvas id="screenshot-canvas" style="display:none;"></canvas>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('start-stream');
+        const captureBtn = document.getElementById('take-screenshot');
+        const video = document.getElementById('screen-video');
+        const canvas = document.getElementById('screenshot-canvas');
+        const img = document.getElementById('screenshot-image');
+        const previewTitle = document.getElementById('preview-title');
+        
+        let localStream = null;
+
+        // ধাপ ১: ফোনের স্ক্রিন লাইভ ক্যাপচার করা
+        startBtn.addEventListener('click', async () => {
+            try {
+                // ব্রাউজারের কাছে স্ক্রিন শেয়ারের পারমিশন চাওয়া হচ্ছে
+                localStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: true
+                });
+                
+                // ভিডিও ট্যাগে লাইভ স্ক্রিন দেখানো
+                video.srcObject = localStream;
+                video.style.display = "block";
+                captureBtn.style.display = "block";
+                startBtn.style.fill = "none";
+                startBtn.innerText = "স্ক্রিন কানেক্টেড আছে";
+                startBtn.disabled = true;
+                startBtn.style.background = "#333";
+            } catch (err) {
+                console.error("Error: " + err);
+                alert("স্ক্রিন শেয়ার পারমিশন দেওয়া হয়নি অথবা আপনার ব্রাউজার এটি সাপোর্ট করে না। (Google Chrome ব্যবহার করুন)");
+            }
+        });
+
+        // ধাপ ২: লাইভ ভিডিও থেকে একটি ফ্রেম নিয়ে স্ক্রিনশট বানানো
+        captureBtn.addEventListener('click', () => {
+            if (!localStream) return;
+
+            const ctx = canvas.getContext('2d');
+            
+            // ভিডিওর সাইজ অনুযায়ী ক্যানভাস সেট করা
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // ভিডিওর চলন্ত ফ্রেমটি ক্যানভাসে ড্র করা (আঁকা)
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // ক্যানভাসটিকে আসল ছবিতে (Base64 Image) রূপান্তর করা
+            const imageDataURL = canvas.toDataURL('image/png');
+            
+            // ছবিতে ডাটা সেট করে স্ক্রিনে দেখানো
+            img.src = imageDataURL;
+            img.style.display = "block";
+            previewTitle.style.display = "block";
+        });
+    </script>
+</body>
+</html>
